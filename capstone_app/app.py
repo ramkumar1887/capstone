@@ -237,9 +237,9 @@ if image is not None:
 
             col1, col2 = st.columns(2)
             with col1:
-                st.image(image, caption="Original Input Image", use_container_width=True)
+                st.image(image, caption="Original Input Image", width="stretch")
             with col2:
-                st.image(overlay_img, caption="Lesion Segmentation & Severity Mask", use_container_width=True)
+                st.image(overlay_img, caption="Lesion Segmentation & Severity Mask", width="stretch")
 
             m_col1, m_col2 = st.columns(2)
             with m_col1:
@@ -358,7 +358,14 @@ if image is not None:
     with st.expander("📊 View All Disease Probabilities"):
         df = pd.DataFrame({
             "Disease": [names[i] for i in range(len(probs))],
-            "Confidence": probs
+            "Confidence": [float(p) for p in probs]
         }).sort_values("Confidence", ascending=False)
-        st.bar_chart(df.set_index("Disease"))
-        st.dataframe(df.style.format({"Confidence": "{:.2%}"}), use_container_width=True)
+        if not df.empty and df["Confidence"].notna().any():
+            import altair as alt
+            chart = alt.Chart(df).mark_bar().encode(
+                x=alt.X("Disease:N", sort="-y", title="Disease"),
+                y=alt.Y("Confidence:Q", title="Confidence"),
+                tooltip=["Disease:N", alt.Tooltip("Confidence:Q", format=".2%")]
+            ).properties(height=350)
+            st.altair_chart(chart, use_container_width=True)
+        st.dataframe(df.style.format({"Confidence": "{:.2%}"}), width="stretch")
